@@ -1,5 +1,7 @@
 # Microduck × MuJoCo 워크스페이스
 
+**한국어** | [English](README.en.md)
+
 Pollen Robotics의 microduck을 MuJoCo에서 구동하고, 박자에 맞춰 춤추게 만드는 워크스페이스입니다.
 
 - **시뮬레이션·정책 추론**: CPU MuJoCo로 동작 (GPU 없어도 됨)
@@ -48,16 +50,22 @@ flowchart LR
 # 1. Pollen 레포 (작업 당시: develop 브랜치, 커밋 b02fdea)
 git clone -b develop https://github.com/pollen-robotics/microduck_rl.git
 
-# 2. ONNX 정책: Hugging Face kyoungsim/microduck 에서 받아 policies/ 에 넣기
-#    파일명: alpha_walking.onnx, alpha_stand.onnx, alpha_sitstand.onnx, roulade.onnx
-
-# 3. 가상환경: uv로 .venv 생성 후 mujoco, onnxruntime, BAM(62bd8ce) 설치
+# 2. 가상환경: 버전은 microduck_rl b02fdea 의 uv.lock 과 같고, CI 가 이 조합으로 돌립니다
 #    uv는 ~/.local/bin/uv (PATH에 없으면 export PATH=$HOME/.local/bin:$PATH)
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python numpy==2.4.1 mujoco==3.10.0 onnxruntime==1.24.4 colorama huggingface_hub
+# BAM 은 PyPI 판과 API 가 달라 락된 git 커밋으로, 의존성 없이 설치
+uv pip install --python .venv/bin/python --no-deps "git+https://github.com/Rhoban/bam.git@62bd8ce12154340be97e06f7f41a0ca8f116d967"
 
-# 4. 음악 춤용 (선택)
-uv pip install --python .venv/bin/python librosa soundfile
+# 3. ONNX 정책: Hugging Face kyoungsim/microduck 에서 policies/ 로 받기
+.venv/bin/python -c "from huggingface_hub import hf_hub_download as d; [d('kyoungsim/microduck', 'policies/'+f, local_dir='.') for f in ['alpha_walking.onnx', 'alpha_stand.onnx', 'alpha_sitstand.onnx', 'roulade.onnx']]"
+
+# 4. 음악 춤·테스트용 (선택)
+uv pip install --python .venv/bin/python librosa soundfile pytest
 sudo apt install ffmpeg        # 재생용 ffplay
 ```
+
+춤 데모(`dance.py`)는 `alpha_stand.onnx` 만 씁니다. CI 는 이 파일만 받아서 확인합니다.
 
 ## 사용
 
@@ -151,7 +159,8 @@ flowchart TD
 - 메트로놈 모드도 시작 후 1초 동안 페이드인합니다. 페이드인이 없을 때는 `--bpm 140 --amp 1.0` 이 시작 0.98초에 넘어졌습니다 (지금은 CI 헤드리스 점검 통과).
 - 헤드리스 점검은 끝나면 한 줄로 최저 몸통 높이·최대 기울기를 출력하고, 기울기 45° 미만·몸통 높이 60mm 초과면 `OK`, 아니면 `FELL` 입니다.
 - 테스트: `.venv/bin/python -m pytest tests/` (librosa, soundfile, pytest 필요).
-  테스트 곡은 `python tests/make_test_song.py song.wav --bpm 128` 로 만들 수 있습니다.
+- 테스트 곡(킥+하이햇, 앞부분은 조용하고 뒷부분은 크게): `.venv/bin/python tests/make_test_song.py song.wav --bpm 128 --seconds 60 --quiet 20`.
+  `--quiet` 는 앞에서 몇 초를 조용하게 할지입니다. 세기에 따라 동작이 쌓이는지 볼 때 씁니다.
 
 ### CI (`.github/workflows/dance.yml`)
 
@@ -163,13 +172,17 @@ flowchart LR
     P --> S[sim]
     S --> S1[microduck_rl b02fdea 클론<br/>HF 에서 alpha_stand.onnx 받기]
     S1 --> S2[테스트 곡 생성<br/>128 / 140 / 174 BPM]
-    S2 --> S3[헤드리스 춤<br/>메트로놈 120·140 BPM<br/>곡 3개 × amp 0.6·1.0]
+    S2 --> S3[헤드리스 춤<br/>메트로놈 120 · 140 BPM, 140 BPM amp 1.0<br/>곡 128·174 BPM × amp 0.6·1.0, 곡 140 BPM amp 0.6]
     S3 --> S4{모두 OK?}
     S4 -- 예 --> G([통과])
     S4 -- 아니요 --> F([실패])
 ```
 
-`--music song140.wav --amp 1.0` 결과는 참고용으로만 남기고 통과 여부에는 넣지 않습니다.
+`--music song140.wav --amp 1.0` 결과는 참고용으로만 남기고 통과 여부에는 넣지 않습니다. 각 실행의 기울기·높이는 Actions 실행 화면의 notice 로 보입니다.
+
+## 관련 프로젝트
+
+- [yoonheon051/mr_crab](https://github.com/yoonheon051/mr_crab): 이 레포의 음악 분석(`music.py`)과 안무(`choreo.py` Dancer) 방식을 OpenManipulator-X 로봇팔(ROS 2)에 옮긴 `music_dance`.
 
 ## 로봇·정책 규약 (microduck_rl/AGENTS.md 요약)
 
