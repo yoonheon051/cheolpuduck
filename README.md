@@ -6,7 +6,6 @@ Pollen Robotics의 microduck을 MuJoCo에서 구동하고, 박자에 맞춰 춤�
 
 - **시뮬레이션·정책 추론**: CPU MuJoCo로 동작 (GPU 없어도 됨)
 - **정책 학습**(mjlab / MuJoCo Warp): CUDA GPU 필요. 이 PC는 RTX 5080 Laptop(16GB)으로 학습 가능
-- 실물 로봇은 2027년 1월경 수령 예정이라 지금은 시뮬레이션 우선
 
 작업 경과와 테스트 결과는 [NOTES.md](NOTES.md) 참고.
 
