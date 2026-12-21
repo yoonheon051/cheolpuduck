@@ -6,7 +6,6 @@ A workspace for running Pollen Robotics' microduck in MuJoCo and making it dance
 
 - **Simulation and policy inference** run on CPU MuJoCo (no GPU needed).
 - **Policy training** (mjlab / MuJoCo Warp) needs a CUDA GPU. This PC (RTX 5080 Laptop, 16 GB) can train.
-- The real robot is expected around January 2027, so simulation comes first for now.
 
 Progress and test results are in [NOTES.md](NOTES.md) (Korean).
 
